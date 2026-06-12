@@ -1,65 +1,877 @@
+"use client";
+
+import React, { useState } from "react";
+import { motion, AnimatePresence, useScroll, useTransform, useSpring } from "framer-motion";
+import {
+  Menu,
+  X as CloseIcon,
+  ExternalLink,
+  Calendar,
+  Users,
+  Heart,
+  Play,
+  ArrowRight,
+  X as XIcon,
+} from "lucide-react";
+import { toast } from "sonner";
 import Image from "next/image";
 
-export default function Home() {
+// Brand-specific social icons (lucide doesn't ship Twitch/YT/IG in this version)
+const YouTubeIcon = ({ className = "" }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
+    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.546 12 3.546 12 3.546s-7.505 0-9.377.504A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+  </svg>
+);
+
+const TwitchIcon = ({ className = "" }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
+    <path d="M11.571 4.714h1.715v1.714H11.57V4.714zm4.715 0H18v1.714h-1.714V4.714zM6 0L1.714 4.286v15.428h4.286V24l4.286-4.286h3.428L22.286 12V0H6zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714V11.143z"/>
+  </svg>
+);
+
+const InstagramIcon = ({ className = "" }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+  </svg>
+);
+
+// Types
+interface Event {
+  id: number;
+  title: string;
+  date: string;
+  time: string;
+  type: "awareness" | "charity" | "regular" | "stream";
+  description: string;
+  tagLabel: string;
+}
+
+// Brand data — personal to HyperLethalNova
+const socials = [
+  {
+    name: "YouTube",
+    handle: "@HyperLethalNova",
+    url: "https://www.youtube.com/@HyperLethalNova",
+    Icon: YouTubeIcon,
+    color: "#ff0000",
+    desc: "Full videos, VODs & series",
+  },
+  {
+    name: "Discord",
+    handle: "Join the Squad",
+    url: "https://discord.gg/beb6pCY57S",
+    Icon: Users,
+    color: "#5865f2",
+    desc: "Community, pings & early drops",
+  },
+  {
+    name: "Patreon",
+    handle: "Support the Mission",
+    url: "https://patreon.com/HyperLethalNova",
+    Icon: Heart,
+    color: "#f96854",
+    desc: "Exclusive content & direct support",
+  },
+  {
+    name: "Instagram",
+    handle: "@hyperlethalnova",
+    url: "https://instagram.com/hyperlethalnova",
+    Icon: InstagramIcon,
+    color: "#e1306c",
+    desc: "Behind the scenes & clips",
+  },
+  {
+    name: "Twitch",
+    handle: "hyperlethalnova",
+    url: "https://twitch.tv/hyperlethalnova",
+    Icon: TwitchIcon,
+    color: "#9146ff",
+    desc: "Live streams & chat chaos",
+  },
+  {
+    name: "X",
+    handle: "@HyperLethalNova",
+    url: "https://twitter.com/HyperLethalNova",
+    Icon: XIcon,
+    color: "#ffffff",
+    desc: "Hot takes & stream alerts",
+  },
+];
+
+const events: Event[] = [
+  {
+    id: 1,
+    title: "PTSD Awareness Stream",
+    date: "June 27",
+    time: "8:00 PM EST",
+    type: "awareness",
+    description: "Real talk + high-energy Tarkov. Sharing resources and opening the floor for anyone who needs to be heard. No one fights alone.",
+    tagLabel: "AWARENESS",
+  },
+  {
+    id: 2,
+    title: "22 for 22 — Veterans Suicide Awareness",
+    date: "July 5",
+    time: "7:30 PM EST",
+    type: "charity",
+    description: "Full charity stream. 22 push-ups between rounds, donation drive for veteran mental health orgs. Every sub & dono matched up to $500.",
+    tagLabel: "CHARITY",
+  },
+  {
+    id: 3,
+    title: "Lethal Ops — Weekly FPS Night",
+    date: "Every Thursday",
+    time: "9:00 PM EST",
+    type: "regular",
+    description: "Squad up. Battlefield, Tarkov, or whatever's popping. Come for the plays, stay for the comms. Bring your A-game and your memes.",
+    tagLabel: "REGULAR",
+  },
+  {
+    id: 4,
+    title: "Navy-Marine Corps Relief Charity Raid",
+    date: "July 12",
+    time: "6:00 PM EST",
+    type: "charity",
+    description: "Multi-stream charity raid supporting active duty & veteran families. Special guests, giveaways, and the most lethal community on the net.",
+    tagLabel: "CHARITY",
+  },
+  {
+    id: 5,
+    title: "Military Monday — Live Q&A + Gameplay",
+    date: "Every Monday",
+    time: "8:30 PM EST",
+    type: "stream",
+    description: "Veteran-led. Stories from the service, current events breakdown, then we drop into whatever game the squad votes on.",
+    tagLabel: "STREAM",
+  },
+  {
+    id: 6,
+    title: "NoVetber",
+    date: "Full Month of November",
+    time: "Daily",
+    type: "awareness",
+    description: "NoVetber with daily streams and events for veterans and active duty servicemembers",
+    tagLabel: "AWARENESS",
+  },
+  {
+    id: 7,
+    title: "PTSD Awareness Month",
+    date: "Full Month of June",
+    time: "Daily",
+    type: "awareness",
+    description: "PTSD Awareness Month with military streams & more to help raise money, promote awareness, and connect people",
+    tagLabel: "AWARENESS",
+  },
+];
+
+const platforms = [
+  { name: "YouTube", url: "https://www.youtube.com/@HyperLethalNova", Icon: YouTubeIcon },
+  { name: "Twitch", url: "https://twitch.tv/hyperlethalnova", Icon: TwitchIcon },
+];
+
+export default function HyperLethalNovaSite() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [remindedEvents, setRemindedEvents] = useState<number[]>([]);
+
+  const { scrollYProgress } = useScroll();
+
+  // Smooth the scroll progress with a spring for glitch-free parallax.
+  const smoothScrollYProgress = useSpring(scrollYProgress, {
+    stiffness: 100,
+    damping: 30,
+    restDelta: 0.001,
+  });
+
+  // Parallax transforms - tuned for smooth depth without jank or tearing.
+  // Using transform on separate layers (GPU accelerated via framer-motion).
+  const heroSplat1Y = useTransform(smoothScrollYProgress, [0, 0.6], [0, 80]);
+  const heroSplat2Y = useTransform(smoothScrollYProgress, [0, 0.6], [0, -60]);
+  const heroContentY = useTransform(smoothScrollYProgress, [0, 0.35], [0, 20]);
+  const missionY = useTransform(smoothScrollYProgress, [0.15, 0.65], [30, -50]);
+  const valuesY = useTransform(smoothScrollYProgress, [0.3, 0.75], [15, -30]);
+  const projectsY = useTransform(smoothScrollYProgress, [0.5, 0.95], [20, -25]);
+
+  const handleSetReminder = (event: Event) => {
+    if (remindedEvents.includes(event.id)) {
+      toast.info("Reminder already set for this event.");
+      return;
+    }
+    setRemindedEvents([...remindedEvents, event.id]);
+    toast.success(`Reminder set for ${event.title}`, {
+      description: `${event.date} at ${event.time} — check Discord for pings.`,
+      action: {
+        label: "Open Discord",
+        onClick: () => window.open("https://discord.gg/beb6pCY57S", "_blank"),
+      },
+    });
+  };
+
+  const scrollTo = (id: string) => {
+    const element = document.getElementById(id);
+    if (element) {
+      const offset = 80;
+      const bodyRect = document.body.getBoundingClientRect().top;
+      const elementPosition = element.getBoundingClientRect().top;
+      const offsetPosition = elementPosition - bodyRect - offset;
+      window.scrollTo({ top: offsetPosition, behavior: "smooth" });
+    }
+    setMobileMenuOpen(false);
+  };
+
+  const getTagClass = (type: Event["type"]) => {
+    if (type === "awareness") return "tag-awareness";
+    if (type === "charity") return "tag-charity";
+    if (type === "regular") return "tag-regular";
+    return "tag-stream";
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <div className="min-h-screen bg-[#0a0a0f] text-white overflow-x-hidden">
+      {/* NAV */}
+      <nav className="sticky top-0 z-50 border-b border-white/10 bg-[#0a0a0f]/95 backdrop-blur-xl">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="flex h-20 items-center justify-between">
+            {/* Logo */}
+            <button
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              className="flex items-center gap-3 group"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+              <div className="relative h-9 w-9">
+                <Image
+                  src="/HLNovaLogo.png"
+                  alt="HyperLethalNova Logo"
+                  width={36}
+                  height={36}
+                  className="rounded object-contain"
+                />
+              </div>
+              <div className="flex flex-col leading-none">
+                <span className="font-semibold tracking-[-1px] text-xl">HYPERLETHALNOVA</span>
+                <span className="text-[10px] text-[var(--text-muted)] -mt-0.5">Games, Guns &amp; Giving Back</span>
+              </div>
+            </button>
+
+            {/* Desktop Nav */}
+            <div className="hidden md:flex items-center gap-7 text-sm">
+              <button onClick={() => scrollTo("about")} className="nav-link">ABOUT</button>
+              <button onClick={() => scrollTo("community")} className="nav-link">COMMUNITY</button>
+              <button onClick={() => scrollTo("projects")} className="nav-link">PROJECTS</button>
+              <button onClick={() => scrollTo("events")} className="nav-link">EVENTS</button>
+              <button onClick={() => scrollTo("watch")} className="nav-link">WATCH</button>
+              <button onClick={() => scrollTo("connect")} className="nav-link">CONNECT</button>
+            </div>
+
+            {/* Desktop CTAs */}
+            <div className="hidden md:flex items-center gap-3">
+              <a
+                href="https://www.youtube.com/@HyperLethalNova"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-ghost"
+              >
+                WATCH <Play className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href="https://discord.gg/beb6pCY57S"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-primary text-sm px-6 py-2"
+              >
+                JOIN DISCORD
+              </a>
+            </div>
+
+            {/* Mobile Menu Button */}
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="md:hidden p-2 -mr-2 text-white"
+              aria-label="Toggle menu"
             >
-              Learning
-            </a>{" "}
-            center.
+              {mobileMenuOpen ? <CloseIcon size={22} /> : <Menu size={22} />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Menu */}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="md:hidden border-t border-white/10 bg-[#0a0a0f]"
+            >
+              <div className="flex flex-col px-6 py-8 gap-6 text-lg">
+                {[
+                  { label: "About", id: "about" },
+                  { label: "Community", id: "community" },
+                  { label: "Projects", id: "projects" },
+                  { label: "Events & Announcements", id: "events" },
+                  { label: "Watch", id: "watch" },
+                  { label: "Connect", id: "connect" },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    onClick={() => scrollTo(item.id)}
+                    className="text-left py-1 active:text-[var(--accent)]"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+                <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
+                  <a
+                    href="https://www.youtube.com/@HyperLethalNova"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary justify-center"
+                  >
+                    WATCH ON YOUTUBE
+                  </a>
+                  <a
+                    href="https://discord.gg/beb6pCY57S"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-primary justify-center"
+                  >
+                    JOIN THE DISCORD
+                  </a>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </nav>
+
+      {/* HERO — Bold, personal, uses both images */}
+      <header className="relative min-h-[100dvh] flex items-center justify-center pt-12 pb-16 border-b border-white/10">
+        {/* Background splat accents */}
+        <div className="absolute inset-0 tactical-bg" />
+        <motion.div style={{ y: heroSplat1Y }} className="absolute -top-10 -right-5 w-[280px] h-[280px] sm:-top-20 sm:-right-10 sm:w-[620px] sm:h-[620px] pointer-events-none select-none">
+          <Image
+            src="/HLNSplat.png"
+            alt=""
+            width={820}
+            height={820}
+            className="splat-1 object-contain w-full h-full opacity-[0.065]"
+            aria-hidden
+          />
+        </motion.div>
+        <motion.div style={{ y: heroSplat2Y }} className="absolute -bottom-20 -left-12 w-[260px] h-[260px] sm:-bottom-40 sm:-left-24 sm:w-[520px] sm:h-[520px] pointer-events-none select-none">
+          <Image
+            src="/HLNSplat.png"
+            alt=""
+            width={620}
+            height={620}
+            className="splat-2 object-contain w-full h-full opacity-[0.05]"
+            aria-hidden
+          />
+        </motion.div>
+
+        <motion.div
+          style={{ y: heroContentY }}
+          className="relative z-10 mx-auto max-w-5xl px-6 text-center"
+        >
+          <div className="flex justify-center mb-8">
+            <div className="relative inline-block">
+              <Image
+                src="/HLNovaLogo.png"
+                alt="HyperLethalNova"
+                width={160}
+                height={160}
+                className="mx-auto drop-shadow-2xl sm:w-[210px] sm:h-[210px]"
+                priority
+              />
+              <div className="absolute -inset-8 bg-[radial-gradient(#b1eb00_0.8px,transparent_1px)] bg-[length:5px_5px] opacity-20 rounded-full" />
+            </div>
+          </div>
+
+          <div className="max-w-3xl mx-auto">
+            <div className="inline-block mb-4 rounded-full border border-white/15 bg-white/5 px-4 py-1 text-xs tracking-[3px] text-[var(--text-secondary)]">
+              VETERAN • GAMER • COMMUNITY
+            </div>
+
+            <h1 className="display text-[62px] sm:text-[74px] md:text-[90px] leading-[0.82] font-semibold tracking-[-5px] sm:tracking-[-5.5px] md:tracking-[-6px] mb-4 whitespace-nowrap">
+              HYPERLETHALNOVA
+            </h1>
+
+            <p className="text-2xl md:text-3xl tracking-[-1.2px] text-white/90 mb-10">
+              Games, Guns &amp; Giving Back
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <a
+              href="https://www.youtube.com/@HyperLethalNova"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-primary w-full sm:w-auto text-base px-10"
+            >
+              WATCH ON YOUTUBE <ArrowRight className="w-4 h-4" />
+            </a>
+            <button
+              onClick={() => scrollTo("events")}
+              className="btn-secondary w-full sm:w-auto text-base"
+            >
+              SEE UPCOMING EVENTS
+            </button>
+          </div>
+
+          <div className="mt-14 flex justify-center gap-8 text-xs tracking-[2px] text-[var(--text-muted)]">
+            <div>EST  •  USMC VETERAN</div>
+            <div>COMMUNITY FIRST</div>
+          </div>
+        </motion.div>
+
+        {/* Scroll indicator */}
+        <button
+          onClick={() => scrollTo("about")}
+          className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-[10px] tracking-[2px] text-[var(--text-muted)] hover:text-white transition-colors"
+        >
+          SCROLL TO BEGIN <ArrowRight className="w-3 h-3 rotate-90" />
+        </button>
+      </header>
+
+      {/* ABOUT — Personal & direct */}
+      <section id="about" className="mx-auto max-w-5xl px-6 pt-20 pb-16">
+        <div className="grid md:grid-cols-12 gap-x-12 gap-y-10 items-center">
+          <div className="md:col-span-7">
+            <div className="uppercase tracking-[3px] text-xs text-[var(--accent)] mb-3">GAMES. CREATIVITY. GIVING BACK.</div>
+            <h2 className="section-header tracking-[-2.5px] mb-8">Get Hyper.<br />Stay Lethal.<br />Be Nova.</h2>
+
+            <div className="space-y-5 text-[17px] leading-relaxed text-[var(--text-secondary)] max-w-[46ch]">
+              <p>Games. Creativity. Giving back.</p>
+              <p>Welcome to the home of Hyper Lethal Corps.</p>
+              <p>I'm a Marine Corps veteran, content creator, artist, history nerds, and lifelong gamer with a passion for learning, creating, and sharing experiences. Along the way I've also dabbled in mod development, server hosting, machinima projects, 3D printing, and community building.</p>
+              <p>My content covers a wide variety of interests including gaming, military history, MRE reviews, creative projects, firearms safety and culture, military stories, and whatever new adventure happens to capture my attention next.</p>
+              <p>Whether I'm exploring a massive open world, creating a new community event, testing a game mod, or sharing lessons from my experiences, the goal remains the same: learn something new, have fun, and bring good people together.</p>
+            </div>
+          </div>
+
+          <div className="md:col-span-5 relative">
+            <motion.div
+              style={{ y: missionY }}
+              className="relative bg-[var(--bg-card)] border border-[var(--border)] rounded-3xl p-9"
+            >
+              <div className="text-sm uppercase tracking-[2.5px] text-[var(--accent)] mb-2">THE MISSION</div>
+              <div className="text-3xl leading-none tracking-[-1.5px] font-semibold mb-6">
+                Entertain.<br />Educate.<br />Connect.
+              </div>
+              <div className="text-[var(--text-secondary)] text-[15px]">
+                Every stream, every video, every Discord ping is another chance to remind someone they’re not alone.
+              </div>
+            </motion.div>
+          </div>
+        </div>
+
+        {/* Values row */}
+        <motion.div style={{ y: valuesY }} className="mt-14 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {[
+            { label: "LETHAL ENERGY", desc: "Maximum effort. No filler. Every raid, every clip, every conversation counts." },
+            { label: "REAL TALK", desc: "Mental health, service, life after — we don’t shy away from the hard conversations." },
+            { label: "SQUAD FIRST", desc: "Patreon supporters and Discord members get the real family treatment." },
+          ].map((v, i) => (
+            <div key={i} className="card">
+              <div className="font-mono text-xs tracking-[2px] text-[var(--accent)] mb-3">{v.label}</div>
+              <div className="text-[15px] text-[var(--text-secondary)]">{v.desc}</div>
+            </div>
+          ))}
+        </motion.div>
+      </section>
+
+      {/* COMMUNITY */}
+      <section id="community" className="mx-auto max-w-5xl px-6 py-16">
+        <div className="uppercase tracking-[3px] text-xs text-[var(--accent)] mb-2">THE SQUAD</div>
+        <h2 className="section-header tracking-[-1.5px] mb-6">Community</h2>
+        <div className="mb-8">
+          <Image
+            src="/HLethalCorps.png"
+            alt="Hyper Lethal Corps"
+            width={900}
+            height={500}
+            className="rounded-2xl w-full object-cover shadow-xl"
+          />
+        </div>
+        <div className="max-w-2xl text-[17px] text-[var(--text-secondary)] leading-relaxed mb-8">
+          <p>Discord (HyperLethal HQ), Hyper Lethal Corps (My community of followers & subs, content collaborators, friends & family) and more to come!</p>
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-4">
+          <a
+            href="https://discord.gg/beb6pCY57S"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="card flex flex-col justify-between hover:border-[var(--accent)]/40 group"
+          >
+            <div>
+              <div className="font-semibold text-xl mb-1 tracking-tight">Join the Discord</div>
+              <div className="text-[var(--text-secondary)]">Live pings, squad nights, voice comms, and the best community in gaming.</div>
+            </div>
+            <div className="mt-6 text-[var(--accent)] flex items-center gap-1 text-sm font-medium group-hover:gap-2 transition-all">
+              Enter the server <ArrowRight className="w-4 h-4" />
+            </div>
+          </a>
+          <a
+            href="https://patreon.com/HyperLethalNova"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="card flex flex-col justify-between hover:border-[var(--accent)]/40 group"
+          >
+            <div>
+              <div className="font-semibold text-xl mb-1 tracking-tight">Support on Patreon</div>
+              <div className="text-[var(--text-secondary)]">Directly back the mission. Get early access, private streams, and help keep the content lethal.</div>
+            </div>
+            <div className="mt-6 text-[var(--accent)] flex items-center gap-1 text-sm font-medium group-hover:gap-2 transition-all">
+              Become a patron <ArrowRight className="w-4 h-4" />
+            </div>
+          </a>
+          <a
+            href="https://discord.gg/beb6pCY57S"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="card flex flex-col justify-between hover:border-[var(--accent)]/40 group"
+          >
+            <div>
+              <div className="font-semibold text-xl mb-1 tracking-tight">ArmA Unit Task Force Kaiju</div>
+              <div className="text-[var(--text-secondary)]">join the discord to join events and operations</div>
+            </div>
+            <div className="mt-6 text-[var(--accent)] flex items-center gap-1 text-sm font-medium group-hover:gap-2 transition-all">
+              Join Events <ArrowRight className="w-4 h-4" />
+            </div>
+          </a>
+          <a
+            href="https://robertsspaceindustries.com/en/orgs/HLNCORPS"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="card flex flex-col justify-between hover:border-[var(--accent)]/40 group"
+          >
+            <div>
+              <div className="font-semibold text-xl mb-1 tracking-tight">Star Citizen Org.</div>
+              <div className="text-[var(--text-secondary)]">Star Citizen Organizations (Orgs) are player-created groups that collaborate on missions, trading, exploration, combat, and more in the persistent universe.</div>
+            </div>
+            <div className="mt-6 text-[var(--accent)] flex items-center gap-1 text-sm font-medium group-hover:gap-2 transition-all">
+              Join the Org <ArrowRight className="w-4 h-4" />
+            </div>
+          </a>
+        </div>
+      </section>
+
+      {/* PROJECTS */}
+      <section id="projects" className="mx-auto max-w-5xl px-6 py-16 border-t border-white/10">
+        <div className="uppercase tracking-[3px] text-xs text-[var(--accent)] mb-2">THE PROJECTS</div>
+        <h2 className="section-header tracking-[-1.5px] mb-6">Projects</h2>
+        <p className="max-w-2xl text-[17px] leading-relaxed text-[var(--text-secondary)] mb-8">
+          These are the core projects and areas of focus that drive everything we do.
+        </p>
+
+        <div className="mb-6">
+          <Image
+            src="/HyperWarBanner.png"
+            alt="HyperWar Banner"
+            width={1200}
+            height={420}
+            className="rounded-2xl w-full object-cover shadow-xl max-h-[380px]"
+          />
+          <p className="text-center text-xs text-[var(--text-muted)] mt-2 tracking-wide">HYPERWAR — ArmA Servers & Community Events</p>
+        </div>
+
+        <motion.div style={{ y: projectsY }} className="grid md:grid-cols-2 gap-4">
+          {[
+            { title: "Content Creation", desc: "Gaming videos, reviews, game preservation, military topics, and more", image: "/HLSetup.png" },
+            { title: "Veterans Support", desc: "MakePTSDExtinct, fundraisers, charity streams & community", image: "/HLVetSupport.png" },
+            { title: "Game Servers", desc: "Minecraft SMP, ArmA HyperWar Servers, SCUM & more to be announced", image: "/HyperWar.png" },
+            { title: "Art & Creativity", desc: "making art, amateur engineering & 3D printing, forging, etc.", image: "/HLArt.png" },
+          ].map((p, idx) => (
+            <div key={idx} className={`card overflow-hidden ${p.image ? 'p-0' : ''}`}>
+              {p.image && (
+                <div className="relative h-64 w-full">
+                  <Image
+                    src={p.image}
+                    alt={p.title}
+                    fill
+                    className="object-cover"
+                  />
+                </div>
+              )}
+              <div className={p.image ? 'p-6' : ''}>
+                <div className="font-semibold text-lg tracking-tight mb-2">{p.title}</div>
+                <div className="text-[var(--text-secondary)] text-[15px]">{p.desc}</div>
+              </div>
+            </div>
+          ))}
+        </motion.div>
+
+        <div className="mt-6 text-sm text-[var(--text-muted)]">
+          These projects often intersect with our live events and streams. Check the schedule for updates →
+          <button onClick={() => scrollTo("events")} className="text-[var(--accent)] underline-offset-2 hover:underline ml-1">
+            Events
+          </button>
+        </div>
+      </section>
+
+      <div className="divider" />
+
+      {/* EVENTS & ANNOUNCEMENTS — The hero section the user asked for */}
+      <section id="events" className="mx-auto max-w-7xl px-6 py-20">
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
+          <div>
+            <div className="uppercase text-xs tracking-[3.5px] text-[var(--accent)] mb-2">MARK YOUR CALENDARS</div>
+            <h2 className="section-header tracking-[-2px]">Events &amp; Announcements</h2>
+          </div>
+          <p className="max-w-md text-[var(--text-secondary)] md:text-right text-[15px]">
+            Regular streams, charity pushes, and real conversations about PTSD and veteran suicide awareness. 
+            Show up. Speak up. Game on.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
+
+        {/* Weekly Stream Schedule */}
+        <div className="mb-10">
+          <h3 className="text-lg font-semibold mb-4 tracking-tight">Weekly Stream Schedule</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-3 text-sm">
+            {[
+              { day: "Monday", event: "Military Monday" },
+              { day: "Tuesday", event: "Terror Tuesday" },
+              { day: "Wednesday", event: "OPEN" },
+              { day: "Thursday", event: "Throwback Thursday" },
+              { day: "Friday", event: "Fallout Friday" },
+              { day: "Saturday", event: "Events" },
+              { day: "Sunday", event: "OPEN" },
+            ].map((item, index) => (
+              <div key={index} className="bg-[var(--bg-card)] border border-[var(--border)] rounded-xl p-3">
+                <div className="font-mono text-xs text-[var(--text-muted)] mb-0.5">{item.day}</div>
+                <div className={item.event === "OPEN" ? "text-[var(--text-muted)]" : "font-medium"}>{item.event}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {events.map((event, index) => {
+            const isReminded = remindedEvents.includes(event.id);
+            return (
+              <motion.div
+                key={event.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: Math.min(index * 0.03, 0.2) }}
+                className="card group flex flex-col h-full"
+              >
+                <div className="flex items-start justify-between gap-3 mb-5">
+                  <div>
+                    <div className={getTagClass(event.type)}>{event.tagLabel}</div>
+                  </div>
+                  <div className="text-right font-mono text-xs text-[var(--text-muted)] leading-tight pt-0.5">
+                    {event.date}<br />{event.time}
+                  </div>
+                </div>
+
+                <h3 className="text-2xl tracking-[-1px] font-semibold leading-tight mb-3 pr-2 group-hover:text-[var(--accent)] transition-colors">
+                  {event.title}
+                </h3>
+
+                <p className="text-[15px] text-[var(--text-secondary)] flex-1 leading-relaxed">
+                  {event.description}
+                </p>
+
+                <div className="pt-6 mt-auto flex items-center gap-3">
+                  <button
+                    onClick={() => handleSetReminder(event)}
+                    disabled={isReminded}
+                    className={`flex-1 flex items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold transition-all active:scale-[0.985] ${
+                      isReminded 
+                        ? "bg-white/5 text-[var(--text-muted)] cursor-default border border-white/10" 
+                        : "bg-white text-black hover:bg-white/90"
+                    }`}
+                  >
+                    <Calendar className="w-4 h-4" />
+                    {isReminded ? "REMINDER SET" : "SET REMINDER"}
+                  </button>
+                  <a
+                    href="https://discord.gg/beb6pCY57S"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center rounded-full border border-white/15 hover:border-white/30 p-3 transition-colors"
+                    title="Get notified in Discord"
+                  >
+                    <Users className="w-4 h-4" />
+                  </a>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+
+        <div className="mt-8 text-center">
+          <p className="text-sm text-[var(--text-muted)]">
+            All times Eastern. Follow on Discord for last-minute changes and private squad nights.
+          </p>
+        </div>
+      </section>
+
+      <div className="divider" />
+
+      {/* WATCH / PLATFORMS */}
+      <section id="watch" className="mx-auto max-w-5xl px-6 py-20">
+        <div className="text-center mb-10">
+          <div className="uppercase tracking-[3px] text-xs text-[var(--accent)] mb-3">CATCH THE CHAOS</div>
+          <h2 className="section-header tracking-[-1.5px]">Where to Watch</h2>
+          <p className="mt-3 text-[var(--text-secondary)] max-w-md mx-auto">
+            Full videos and VODs on YouTube. Live energy and squad comms on Twitch.
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          {platforms.map((p, idx) => {
+            const Icon = p.Icon;
+            return (
+              <a
+                key={idx}
+                href={p.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex-1 max-w-sm mx-auto sm:mx-0 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-9 py-8 flex items-center gap-5 hover:border-white/20 transition-all"
+              >
+                <div className="rounded-xl bg-white/5 p-4 group-hover:bg-[var(--accent)]/10 transition-colors">
+                  <Icon className="w-8 h-8" />
+                </div>
+                <div>
+                  <div className="font-semibold text-xl tracking-tight">{p.name}</div>
+                  <div className="text-sm text-[var(--text-secondary)] flex items-center gap-1">
+                    Go live with me <ExternalLink className="w-3.5 h-3.5" />
+                  </div>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+
+        <div className="mt-6 text-center">
           <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
+            href="https://www.youtube.com/@HyperLethalNova"
             target="_blank"
             rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 text-sm text-[var(--text-secondary)] hover:text-white"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
+            Browse the full library <ArrowRight className="w-4 h-4" />
           </a>
         </div>
-      </main>
+      </section>
+
+      <div className="divider" />
+
+      {/* CONNECT — Full socials section, very personal/brand heavy */}
+      <section id="connect" className="mx-auto max-w-6xl px-6 py-20">
+        <div className="text-center mb-12">
+          <div className="inline-block rounded-full bg-white/5 px-4 py-1 text-xs tracking-[3px] mb-4 border border-white/10">
+            THE SQUAD IS EVERYWHERE
+          </div>
+          <h2 className="section-header tracking-[-1.8px] mb-4">Connect With Nova</h2>
+          <p className="max-w-md mx-auto text-[var(--text-secondary)]">
+            Pick your poison. Every platform is active and the community is loud in the best way.
+          </p>
+        </div>
+
+        <div className="flex flex-col lg:flex-row gap-8 lg:gap-6 items-start">
+          <div className="flex-1">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {socials.map((social, index) => {
+                const Icon = social.Icon;
+                return (
+                  <a
+                    key={index}
+                    href={social.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="social-card group"
+                  >
+                    <div className="flex items-start justify-between w-full">
+                      <div
+                        className="rounded-2xl p-3.5 mb-8 transition-colors"
+                        style={{ backgroundColor: `${social.color}15`, color: social.color }}
+                      >
+                        <Icon className="w-7 h-7" />
+                      </div>
+                      <ExternalLink className="w-4 h-4 text-[var(--text-muted)] group-hover:text-white transition-colors mt-1" />
+                    </div>
+
+                    <div>
+                      <div className="font-semibold text-2xl tracking-[-1px] mb-1">{social.name}</div>
+                      <div className="text-[var(--text-secondary)] font-mono text-sm mb-3">{social.handle}</div>
+                      <div className="text-sm text-[var(--text-muted)] group-hover:text-[var(--text-secondary)] transition-colors">
+                        {social.desc}
+                      </div>
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+          <div className="w-full lg:w-auto lg:flex-shrink-0 mt-4 lg:mt-0">
+            <iframe
+              src="https://discord.com/widget?id=898969972884242462&theme=dark"
+              width={300}
+              height={420}
+              {...({ allowtransparency: "true" } as any)}
+              frameBorder={0}
+              sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"
+              className="w-full max-w-[300px] sm:max-w-[350px] lg:w-[350px] lg:max-w-none lg:h-[500px]"
+            ></iframe>
+          </div>
+        </div>
+
+        {/* Support callout */}
+        <div className="mt-8 rounded-3xl border border-white/10 bg-[var(--bg-elevated)] p-9 md:p-12 flex flex-col md:flex-row items-center gap-8">
+          <div className="flex-1">
+            <div className="uppercase tracking-[2px] text-xs text-[var(--nova)] mb-2">SUPPORT THE MISSION DIRECTLY</div>
+            <div className="text-3xl tracking-[-1px] font-semibold mb-2">Patreon keeps the lights on and the content lethal.</div>
+            <p className="text-[var(--text-secondary)]">Early access, private streams, name in the credits, and the knowledge that you’re directly helping a veteran creator do this full-time.</p>
+          </div>
+          <a
+            href="https://patreon.com/HyperLethalNova"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-primary shrink-0 px-9"
+          >
+            BECOME A PATRON <Heart className="w-4 h-4" />
+          </a>
+        </div>
+      </section>
+
+      {/* Final CTA banner */}
+      <div className="border-y border-white/10 bg-[#111114]">
+        <div className="mx-auto max-w-4xl px-6 py-16 text-center">
+          <div className="mx-auto max-w-lg">
+            <p className="text-4xl tracking-[-1.5px] font-semibold mb-3">Ready to squad up?</p>
+            <p className="text-[var(--text-secondary)] mb-8">The door’s open. Jump in the Discord, drop a sub, or just say what’s up.</p>
+            
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <a href="https://discord.gg/beb6pCY57S" target="_blank" rel="noopener noreferrer" className="btn-primary">
+                JOIN THE DISCORD
+              </a>
+              <a href="https://www.youtube.com/@HyperLethalNova" target="_blank" rel="noopener noreferrer" className="btn-secondary">
+                START WATCHING
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* FOOTER — tight, personal */}
+      <footer className="border-t border-white/10 py-10">
+        <div className="mx-auto max-w-7xl px-6 flex flex-col md:flex-row items-center justify-between gap-y-4 text-sm text-[var(--text-muted)]">
+          <div className="flex items-center gap-3">
+            <Image src="/HLNovaLogo.png" alt="" width={20} height={20} className="opacity-70" />
+            <span>© {new Date().getFullYear()} HyperLethalNova. All rights lethal.</span>
+          </div>
+          
+          <div className="flex items-center gap-x-6">
+            <span className="hidden sm:inline">No one fights alone.</span>
+            <a href="https://patreon.com/HyperLethalNova" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">Patreon</a>
+            <a href="https://discord.gg/beb6pCY57S" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">Discord</a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

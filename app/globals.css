@@ -1,26 +1,137 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-space-grotesk);
+
+  /* HyperLethalNova Brand Colors — Dark, Lethal, Explosive (lime accent for hot buttons) */
+  --bg: #0a0a0f;
+  --bg-elevated: #121217;
+  --bg-card: #16161c;
+  --border: #25252e;
+
+  --text-primary: #f5f5f7;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+
+  --accent: #b1eb00;       /* Bright lime green for hot buttons */
+  --accent-hover: #9ed000;
+  --nova: #ff6b35;         /* Nova Orange */
+  --nova-2: #c026ff;       /* Explosive purple accent */
+  --success: #22c55e;
+
+  --splat-rotate-1: -12deg;
+  --splat-rotate-2: 18deg;
+  --splat-rotate-3: -25deg;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--bg);
+  --color-foreground: var(--text-primary);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Base */
+body {
+  font-family: var(--font-geist-sans);
+  background: var(--bg);
+  color: var(--text-primary);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Display / Headings — bold, personal */
+h1, h2, .display {
+  font-family: var(--font-space-grotesk);
+  font-feature-settings: "tnum";
+}
+
+/* Brand buttons */
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-8 py-3.5 text-base font-semibold text-white transition-all active:scale-[0.985] hover:bg-[var(--accent-hover)] hover:shadow-lg hover:shadow-[var(--accent)]/25;
+}
+
+.btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/20 bg-white/5 px-8 py-3.5 text-base font-semibold text-white backdrop-blur transition-all hover:bg-white/10 hover:border-white/30 active:scale-[0.985];
+}
+
+.btn-ghost {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-white hover:bg-white/5;
+}
+
+/* Cards */
+.card {
+  @apply bg-[var(--bg-card)] border border-[var(--border)] rounded-2xl p-7 transition-all duration-200;
+}
+
+.card:hover {
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.4), 0 8px 10px -6px rgb(0 0 0 / 0.4);
+  transform: translateY(-1px);
+}
+
+/* Event tags */
+.tag {
+  @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-mono tracking-[1px] uppercase;
+}
+
+.tag-awareness { @apply bg-rose-500/10 text-rose-400 border border-rose-500/20; }
+.tag-charity { @apply bg-orange-500/10 text-orange-400 border border-orange-500/20; }
+.tag-regular { @apply bg-emerald-500/10 text-emerald-400 border border-emerald-500/20; }
+.tag-stream { @apply bg-violet-500/10 text-violet-400 border border-violet-500/20; }
+
+/* Social cards */
+.social-card {
+  @apply flex flex-col items-start justify-between rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 transition-all hover:border-white/10 hover:bg-[#1a1a21];
+}
+
+.social-card:hover {
+  transform: translateY(-2px);
+}
+
+/* Decorative splats */
+.splat {
+  position: absolute;
+  opacity: 0.08;
+  pointer-events: none;
+  z-index: 0;
+  user-select: none;
+}
+
+.splat-1 { transform: rotate(var(--splat-rotate-1)) scale(0.9); }
+.splat-2 { transform: rotate(var(--splat-rotate-2)) scale(1.1); }
+.splat-3 { transform: rotate(var(--splat-rotate-3)) scale(0.75); }
+
+/* Section headers */
+.section-header {
+  @apply font-semibold tracking-[-1.5px] text-5xl md:text-6xl;
+}
+
+/* Nav */
+.nav-link {
+  @apply text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-white relative after:absolute after:bottom-[-2px] after:left-0 after:h-px after:w-0 after:bg-white after:transition-all hover:after:w-full;
+}
+
+/* Divider with accent */
+.divider {
+  @apply h-px bg-gradient-to-r from-transparent via-[var(--border)] to-transparent;
+}
+
+/* Subtle grid / tactical feel */
+.tactical-bg {
+  background-image: 
+    linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Impactful stat or number */
+.impact-number {
+  font-family: var(--font-space-grotesk);
+  font-feature-settings: "tnum";
+}
+
+/* Make sure images in public don't have weird filters */
+img {
+  image-rendering: -webkit-optimize-contrast;
 }
