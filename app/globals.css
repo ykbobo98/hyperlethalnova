@@ -40,6 +40,12 @@ body {
   color: var(--text-primary);
 }
 
+/* Make in-page navigation respect the sticky navbar height */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 80px; /* matches the navbar height (h-20) */
+}
+
 /* Display / Headings — bold, personal */
 h1, h2, .display {
   font-family: var(--font-space-grotesk);

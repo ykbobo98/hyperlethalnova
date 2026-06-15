@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { motion, AnimatePresence, useScroll, useTransform, useSpring } from "framer-motion";
+import React, { useState, useEffect } from "react";
+import { motion, useScroll, useTransform, useSpring } from "framer-motion";
 import {
   Menu,
   X as CloseIcon,
@@ -110,35 +110,27 @@ const events: Event[] = [
     description: "Real talk + high-energy Tarkov. Sharing resources and opening the floor for anyone who needs to be heard. No one fights alone.",
     tagLabel: "AWARENESS",
   },
+
   {
     id: 2,
-    title: "22 for 22 — Veterans Suicide Awareness",
-    date: "July 5",
-    time: "7:30 PM EST",
-    type: "charity",
-    description: "Full charity stream. 22 push-ups between rounds, donation drive for veteran mental health orgs. Every sub & dono matched up to $500.",
-    tagLabel: "CHARITY",
-  },
-  {
-    id: 3,
-    title: "Lethal Ops — Weekly FPS Night",
-    date: "Every Thursday",
-    time: "9:00 PM EST",
+    title: "ArmA Operation Night",
+    date: "Every Saturday",
+    time: "2:00 PM CST",
     type: "regular",
-    description: "Squad up. Battlefield, Tarkov, or whatever's popping. Come for the plays, stay for the comms. Bring your A-game and your memes.",
+    description: "Community operations featuring HyperWar, Task Force Kaiju events, training, and campaigns.",
     tagLabel: "REGULAR",
   },
   {
-    id: 4,
-    title: "Navy-Marine Corps Relief Charity Raid",
+    id: 3,
+    title: "#MakePTSDExtinct T-Shirt Fundraiser",
     date: "July 12",
     time: "6:00 PM EST",
     type: "charity",
-    description: "Multi-stream charity raid supporting active duty & veteran families. Special guests, giveaways, and the most lethal community on the net.",
+    description: "Raising awareness and support for PTSD, veteran mental health, and related causes through community events and merchandise campaigns.",
     tagLabel: "CHARITY",
   },
   {
-    id: 5,
+    id: 4,
     title: "Military Monday — Live Q&A + Gameplay",
     date: "Every Monday",
     time: "8:30 PM EST",
@@ -147,7 +139,7 @@ const events: Event[] = [
     tagLabel: "STREAM",
   },
   {
-    id: 6,
+    id: 5,
     title: "NoVetber",
     date: "Full Month of November",
     time: "Daily",
@@ -156,7 +148,7 @@ const events: Event[] = [
     tagLabel: "AWARENESS",
   },
   {
-    id: 7,
+    id: 6,
     title: "PTSD Awareness Month",
     date: "Full Month of June",
     time: "Daily",
@@ -174,6 +166,14 @@ const platforms = [
 export default function HyperLethalNovaSite() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [remindedEvents, setRemindedEvents] = useState<number[]>([]);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
 
   const { scrollYProgress } = useScroll();
 
@@ -184,14 +184,15 @@ export default function HyperLethalNovaSite() {
     restDelta: 0.001,
   });
 
-  // Parallax transforms - tuned for smooth depth without jank or tearing.
+  // Parallax transforms - reduced on mobile for better performance and to avoid glitchy scrolling.
   // Using transform on separate layers (GPU accelerated via framer-motion).
-  const heroSplat1Y = useTransform(smoothScrollYProgress, [0, 0.6], [0, 80]);
-  const heroSplat2Y = useTransform(smoothScrollYProgress, [0, 0.6], [0, -60]);
-  const heroContentY = useTransform(smoothScrollYProgress, [0, 0.35], [0, 20]);
-  const missionY = useTransform(smoothScrollYProgress, [0.15, 0.65], [30, -50]);
-  const valuesY = useTransform(smoothScrollYProgress, [0.3, 0.75], [15, -30]);
-  const projectsY = useTransform(smoothScrollYProgress, [0.5, 0.95], [20, -25]);
+  const parallaxFactor = isMobile ? 0.4 : 1;
+  const heroSplat1Y = useTransform(smoothScrollYProgress, [0, 0.6], [0, 80 * parallaxFactor]);
+  const heroSplat2Y = useTransform(smoothScrollYProgress, [0, 0.6], [0, -60 * parallaxFactor]);
+  const heroContentY = useTransform(smoothScrollYProgress, [0, 0.35], [0, 20 * parallaxFactor]);
+  const missionY = useTransform(smoothScrollYProgress, [0.15, 0.65], [30 * parallaxFactor, -50 * parallaxFactor]);
+  const valuesY = useTransform(smoothScrollYProgress, [0.3, 0.75], [15 * parallaxFactor, -30 * parallaxFactor]);
+  const projectsY = useTransform(smoothScrollYProgress, [0.5, 0.95], [20 * parallaxFactor, -25 * parallaxFactor]);
 
   const handleSetReminder = (event: Event) => {
     if (remindedEvents.includes(event.id)) {
@@ -209,15 +210,20 @@ export default function HyperLethalNovaSite() {
   };
 
   const scrollTo = (id: string) => {
-    const element = document.getElementById(id);
-    if (element) {
-      const offset = 80;
-      const bodyRect = document.body.getBoundingClientRect().top;
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition = elementPosition - bodyRect - offset;
-      window.scrollTo({ top: offsetPosition, behavior: "smooth" });
-    }
     setMobileMenuOpen(false);
+
+    // Menu is a plain div (closes instantly in terms of layout).
+    // Use small timeout + manual calculation for precise "top of section"
+    // right under the navbar. This gives exact control instead of relying
+    // on scrollIntoView + padding which can overshoot due to section padding.
+    setTimeout(() => {
+      const element = document.getElementById(id);
+      if (element) {
+        const offset = 80;
+        const y = element.getBoundingClientRect().top + window.pageYOffset - offset;
+        window.scrollTo({ top: y, behavior: "smooth" });
+      }
+    }, 10);
   };
 
   const getTagClass = (type: Event["type"]) => {
@@ -228,9 +234,9 @@ export default function HyperLethalNovaSite() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] text-white overflow-x-hidden">
+    <div className="min-h-screen pt-20 bg-[#0a0a0f] text-white overflow-x-hidden">
       {/* NAV */}
-      <nav className="sticky top-0 z-50 border-b border-white/10 bg-[#0a0a0f]/95 backdrop-blur-xl">
+      <nav className="fixed top-0 left-0 right-0 z-50 border-b border-white/10 bg-[#0a0a0f]/95 backdrop-blur-xl">
         <div className="mx-auto max-w-7xl px-6">
           <div className="flex h-20 items-center justify-between">
             {/* Logo */}
@@ -248,8 +254,8 @@ export default function HyperLethalNovaSite() {
                 />
               </div>
               <div className="flex flex-col leading-none">
-                <span className="font-semibold tracking-[-1px] text-xl">HYPERLETHALNOVA</span>
-                <span className="text-[10px] text-[var(--text-muted)] -mt-0.5">Games, Guns &amp; Giving Back</span>
+                <span className="font-semibold tracking-[-0.5px] text-base sm:text-lg md:text-xl sm:tracking-[-1px]">HYPERLETHALNOVA</span>
+                <span className="text-[10px] text-[var(--text-muted)] -mt-0.5">Games, Guns &amp; Giving Back.</span>
               </div>
             </button>
 
@@ -259,7 +265,6 @@ export default function HyperLethalNovaSite() {
               <button onClick={() => scrollTo("community")} className="nav-link">COMMUNITY</button>
               <button onClick={() => scrollTo("projects")} className="nav-link">PROJECTS</button>
               <button onClick={() => scrollTo("events")} className="nav-link">EVENTS</button>
-              <button onClick={() => scrollTo("watch")} className="nav-link">WATCH</button>
               <button onClick={() => scrollTo("connect")} className="nav-link">CONNECT</button>
             </div>
 
@@ -294,58 +299,50 @@ export default function HyperLethalNovaSite() {
           </div>
         </div>
 
-        {/* Mobile Menu */}
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="md:hidden border-t border-white/10 bg-[#0a0a0f]"
-            >
-              <div className="flex flex-col px-6 py-8 gap-6 text-lg">
-                {[
-                  { label: "About", id: "about" },
-                  { label: "Community", id: "community" },
-                  { label: "Projects", id: "projects" },
-                  { label: "Events & Announcements", id: "events" },
-                  { label: "Watch", id: "watch" },
-                  { label: "Connect", id: "connect" },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    onClick={() => scrollTo(item.id)}
-                    className="text-left py-1 active:text-[var(--accent)]"
-                  >
-                    {item.label}
-                  </button>
-                ))}
-                <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
-                  <a
-                    href="https://www.youtube.com/@HyperLethalNova"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-secondary justify-center"
-                  >
-                    WATCH ON YOUTUBE
-                  </a>
-                  <a
-                    href="https://discord.gg/beb6pCY57S"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-primary justify-center"
-                  >
-                    JOIN THE DISCORD
-                  </a>
-                </div>
+        {/* Mobile Menu - no Framer Motion / height animation for reliable close + scroll */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-white/10 bg-[#0a0a0f] mobile-menu">
+            <div className="flex flex-col px-6 py-8 gap-6 text-lg">
+              {[
+                { label: "About", id: "about" },
+                { label: "Community", id: "community" },
+                { label: "Projects", id: "projects" },
+                { label: "Events & Announcements", id: "events" },
+                { label: "Connect", id: "connect" },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => scrollTo(item.id)}
+                  className="text-left py-3 active:text-[var(--accent)] w-full text-left"
+                >
+                  {item.label}
+                </button>
+              ))}
+              <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
+                <a
+                  href="https://www.youtube.com/@HyperLethalNova"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary justify-center"
+                >
+                  WATCH ON YOUTUBE
+                </a>
+                <a
+                  href="https://discord.gg/beb6pCY57S"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-primary justify-center"
+                >
+                  JOIN THE DISCORD
+                </a>
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            </div>
+          </div>
+        )}
       </nav>
 
       {/* HERO — Bold, personal, uses both images */}
-      <header className="relative min-h-[100dvh] flex items-center justify-center pt-12 pb-16 border-b border-white/10">
+      <header className="relative min-h-[100dvh] flex items-center justify-center pt-0 pb-16 border-b border-white/10">
         {/* Background splat accents */}
         <div className="absolute inset-0 tactical-bg" />
         <motion.div style={{ y: heroSplat1Y }} className="absolute -top-10 -right-5 w-[280px] h-[280px] sm:-top-20 sm:-right-10 sm:w-[620px] sm:h-[620px] pointer-events-none select-none">
@@ -389,15 +386,15 @@ export default function HyperLethalNovaSite() {
 
           <div className="max-w-3xl mx-auto">
             <div className="inline-block mb-4 rounded-full border border-white/15 bg-white/5 px-4 py-1 text-xs tracking-[3px] text-[var(--text-secondary)]">
-              VETERAN • GAMER • COMMUNITY
+              GAMING • CREATING • COMMUNITY
             </div>
 
-            <h1 className="display text-[62px] sm:text-[74px] md:text-[90px] leading-[0.82] font-semibold tracking-[-5px] sm:tracking-[-5.5px] md:tracking-[-6px] mb-4 whitespace-nowrap">
+            <h1 className="display text-[40px] sm:text-[52px] md:text-[68px] lg:text-[90px] leading-[0.82] font-semibold tracking-[-3px] sm:tracking-[-4px] md:tracking-[-5px] lg:tracking-[-6px] mb-4 whitespace-nowrap">
               HYPERLETHALNOVA
             </h1>
 
             <p className="text-2xl md:text-3xl tracking-[-1.2px] text-white/90 mb-10">
-              Games, Guns &amp; Giving Back
+              Games, Guns &amp; Giving Back.
             </p>
           </div>
 
@@ -419,7 +416,7 @@ export default function HyperLethalNovaSite() {
           </div>
 
           <div className="mt-14 flex justify-center gap-8 text-xs tracking-[2px] text-[var(--text-muted)]">
-            <div>EST  •  USMC VETERAN</div>
+            <div>EST. 2020  •  USMC VETERAN</div>
             <div>COMMUNITY FIRST</div>
           </div>
         </motion.div>
@@ -437,15 +434,13 @@ export default function HyperLethalNovaSite() {
       <section id="about" className="mx-auto max-w-5xl px-6 pt-20 pb-16">
         <div className="grid md:grid-cols-12 gap-x-12 gap-y-10 items-center">
           <div className="md:col-span-7">
-            <div className="uppercase tracking-[3px] text-xs text-[var(--accent)] mb-3">GAMES. CREATIVITY. GIVING BACK.</div>
+            <div className="uppercase tracking-[3px] text-xs text-[var(--accent)] mb-3">ENTERTAIN. EDUCATE. CREATE. CONNECT.</div>
             <h2 className="section-header tracking-[-2.5px] mb-8">Get Hyper.<br />Stay Lethal.<br />Be Nova.</h2>
 
             <div className="space-y-5 text-[17px] leading-relaxed text-[var(--text-secondary)] max-w-[46ch]">
-              <p>Games. Creativity. Giving back.</p>
-              <p>Welcome to the home of Hyper Lethal Corps.</p>
-              <p>I'm a Marine Corps veteran, content creator, artist, history nerds, and lifelong gamer with a passion for learning, creating, and sharing experiences. Along the way I've also dabbled in mod development, server hosting, machinima projects, 3D printing, and community building.</p>
-              <p>My content covers a wide variety of interests including gaming, military history, MRE reviews, creative projects, firearms safety and culture, military stories, and whatever new adventure happens to capture my attention next.</p>
-              <p>Whether I'm exploring a massive open world, creating a new community event, testing a game mod, or sharing lessons from my experiences, the goal remains the same: learn something new, have fun, and bring good people together.</p>
+              <p>As a Marine Corps veteran, creator, artist, and lifelong gamer, I bring a mix of military experience, technical curiosity, and creative energy to everything I do. From game servers and mod development, to maker projects, livestreams, charity events, and community initiatives, this platform exists to connect good people through shared interests and memorable experiences.</p>
+              <p>Whether we're running military operations in ArmA, surviving impossible situations in horror games, exploring new worlds, preserving gaming history, or building community projects, the goal is always the same: have fun, learn something new, and create experiences worth remembering. The Hyper Lethal Corps is a gaming, Military, and creative community built around the idea that entertainment should be more than background noise.</p>
+              <p>If you're looking for a place that values humor, creativity, history, teamwork, &amp; genuine community, welcome home.</p>
             </div>
           </div>
 
@@ -456,10 +451,10 @@ export default function HyperLethalNovaSite() {
             >
               <div className="text-sm uppercase tracking-[2.5px] text-[var(--accent)] mb-2">THE MISSION</div>
               <div className="text-3xl leading-none tracking-[-1.5px] font-semibold mb-6">
-                Entertain.<br />Educate.<br />Connect.
+                Entertain.<br />Educate.<br />Create.<br />Connect.
               </div>
               <div className="text-[var(--text-secondary)] text-[15px]">
-                Every stream, every video, every Discord ping is another chance to remind someone they’re not alone.
+                Every stream, video, event, and project is an opportunity to learn something new, build something meaningful, and connect with good people.
               </div>
             </motion.div>
           </div>
@@ -468,9 +463,9 @@ export default function HyperLethalNovaSite() {
         {/* Values row */}
         <motion.div style={{ y: valuesY }} className="mt-14 grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[
-            { label: "LETHAL ENERGY", desc: "Maximum effort. No filler. Every raid, every clip, every conversation counts." },
-            { label: "REAL TALK", desc: "Mental health, service, life after — we don’t shy away from the hard conversations." },
-            { label: "SQUAD FIRST", desc: "Patreon supporters and Discord members get the real family treatment." },
+            { label: "HYPER ENERGY", desc: "Maximum effort. No filler. Every raid, every clip, every conversation counts. Hyper energy is the relentless drive that pushes us further and lifts the squad higher." },
+            { label: "LETHAL MESSAGE", desc: "Preserving history, fighting misinformation, and advocating for veterans through education, mental health awareness, and community building." },
+            { label: "NOVA CULTURE", desc: "Community members, creators, collaborators, &amp; supporters working together to build great experiences, new ideas &amp; give back to those who have earned it." },
           ].map((v, i) => (
             <div key={i} className="card">
               <div className="font-mono text-xs tracking-[2px] text-[var(--accent)] mb-3">{v.label}</div>
@@ -494,7 +489,7 @@ export default function HyperLethalNovaSite() {
           />
         </div>
         <div className="max-w-2xl text-[17px] text-[var(--text-secondary)] leading-relaxed mb-8">
-          <p>Discord (HyperLethal HQ), Hyper Lethal Corps (My community of followers & subs, content collaborators, friends & family) and more to come!</p>
+          <p>Discord HyperLethal HQ is the central hub for the community, known as the Hyper Lethal Corps. From gaming events and creator collaborations to ArmA operations and Star Citizen adventures, this is where everything comes together.</p>
         </div>
 
         <div className="grid sm:grid-cols-2 gap-4">
@@ -533,8 +528,8 @@ export default function HyperLethalNovaSite() {
             className="card flex flex-col justify-between hover:border-[var(--accent)]/40 group"
           >
             <div>
-              <div className="font-semibold text-xl mb-1 tracking-tight">ArmA Unit Task Force Kaiju</div>
-              <div className="text-[var(--text-secondary)]">join the discord to join events and operations</div>
+              <div className="font-semibold text-xl mb-1 tracking-tight">ArmA Unit: Task Force Kaiju</div>
+              <div className="text-[var(--text-secondary)]">Lite Milsim operations, Custom Servers & Mod Development.</div>
             </div>
             <div className="mt-6 text-[var(--accent)] flex items-center gap-1 text-sm font-medium group-hover:gap-2 transition-all">
               Join Events <ArrowRight className="w-4 h-4" />
@@ -567,10 +562,10 @@ export default function HyperLethalNovaSite() {
 
         <div className="mb-6">
           <Image
-            src="/HyperWarBanner.png"
-            alt="HyperWar Banner"
-            width={1200}
-            height={420}
+            src="/HyperWarBannerNEW.jpg"
+            alt="Hyper Lethal War Banner"
+            width={1916}
+            height={568}
             className="rounded-2xl w-full object-cover shadow-xl max-h-[380px]"
           />
           <p className="text-center text-xs text-[var(--text-muted)] mt-2 tracking-wide">HYPERWAR — ArmA Servers & Community Events</p>
@@ -704,7 +699,7 @@ export default function HyperLethalNovaSite() {
 
         <div className="mt-8 text-center">
           <p className="text-sm text-[var(--text-muted)]">
-            All times Eastern. Follow on Discord for last-minute changes and private squad nights.
+            All times Central Standard unless otherwise announced in Discord. Follow on Discord for last-minute changes and private squad nights.
           </p>
         </div>
       </section>
@@ -768,7 +763,7 @@ export default function HyperLethalNovaSite() {
           </div>
           <h2 className="section-header tracking-[-1.8px] mb-4">Connect With Nova</h2>
           <p className="max-w-md mx-auto text-[var(--text-secondary)]">
-            Pick your poison. Every platform is active and the community is loud in the best way.
+            Pick your portal. Every platform is active and the community is loud in the best way.
           </p>
         </div>
 
@@ -824,8 +819,8 @@ export default function HyperLethalNovaSite() {
         <div className="mt-8 rounded-3xl border border-white/10 bg-[var(--bg-elevated)] p-9 md:p-12 flex flex-col md:flex-row items-center gap-8">
           <div className="flex-1">
             <div className="uppercase tracking-[2px] text-xs text-[var(--nova)] mb-2">SUPPORT THE MISSION DIRECTLY</div>
-            <div className="text-3xl tracking-[-1px] font-semibold mb-2">Patreon keeps the lights on and the content lethal.</div>
-            <p className="text-[var(--text-secondary)]">Early access, private streams, name in the credits, and the knowledge that you’re directly helping a veteran creator do this full-time.</p>
+            <div className="text-3xl tracking-[-1px] font-semibold mb-2">Patreon support powers the mission and keeps the content coming.</div>
+            <p className="text-[var(--text-secondary)]">Support the mission directly while helping grow community projects, events, content, &amp; charitable initiatives. Also, get exclusive perks to be announced!</p>
           </div>
           <a
             href="https://patreon.com/HyperLethalNova"

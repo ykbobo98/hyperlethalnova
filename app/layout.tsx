@@ -23,14 +23,14 @@ const spaceGrotesk = Space_Grotesk({
 
 export const metadata: Metadata = {
   title: "HyperLethalNova | Gaming • Veterans • Community",
-  description: "HyperLethalNova — Games, Guns and Giving back. Veteran gamer bringing high-energy gameplay and community. Watch on YouTube & Twitch, join the Discord.",
+  description: "HyperLethalNova — Games, Guns & Giving Back. Veteran gamer bringing high-energy gameplay and community. Watch on YouTube & Twitch, join the Discord.",
   metadataBase: new URL("https://hyperlethalnova.com"),
   icons: {
     icon: "/HLNovaLogo.png",
   },
   openGraph: {
     title: "HyperLethalNova",
-    description: "Games, Guns and Giving back",
+    description: "Games, Guns & Giving Back.",
     images: [{ url: "/HLNovaLogo.png" }],
   },
 };
