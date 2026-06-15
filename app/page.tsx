@@ -609,15 +609,9 @@ export default function HyperLethalNovaSite() {
 
       {/* EVENTS & ANNOUNCEMENTS — The hero section the user asked for */}
       <section id="events" className="mx-auto max-w-7xl px-6 py-20">
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
-          <div>
-            <div className="uppercase text-xs tracking-[3.5px] text-[var(--accent)] mb-2">MARK YOUR CALENDARS</div>
-            <h2 className="section-header tracking-[-2px]">Events &amp; Announcements</h2>
-          </div>
-          <p className="max-w-md text-[var(--text-secondary)] md:text-right text-[15px]">
-            Regular streams, charity pushes, and real conversations about PTSD and veteran suicide awareness. 
-            Show up. Speak up. Game on.
-          </p>
+        <div className="mb-10">
+          <div className="uppercase text-xs tracking-[3.5px] text-[var(--accent)] mb-2">MARK YOUR CALENDARS</div>
+          <h2 className="section-header tracking-[-2px]">Events &amp; Announcements</h2>
         </div>
 
         {/* Weekly Stream Schedule */}
